@@ -6,6 +6,8 @@ export class HUD {
   private speedValue: HTMLElement;
   private flashText: HTMLElement;
   private targetText: HTMLElement;
+  private legendWalk: HTMLElement;
+  private legendDrive: HTMLElement;
   private flashTimer = 0;
 
   constructor() {
@@ -16,6 +18,8 @@ export class HUD {
     this.speedValue    = document.getElementById('speedValue')!;
     this.flashText     = document.getElementById('flashText')!;
     this.targetText    = document.getElementById('targetText')!;
+    this.legendWalk    = document.getElementById('legendWalk')!;
+    this.legendDrive   = document.getElementById('legendDrive')!;
   }
 
   setMode(mode: 'WALKING' | 'DRIVING'): void {
@@ -23,8 +27,12 @@ export class HUD {
 
     if (mode === 'DRIVING') {
       this.speedDisplay.classList.add('visible');
+      this.legendWalk.style.display = 'none';
+      this.legendDrive.style.display = '';
     } else {
       this.speedDisplay.classList.remove('visible');
+      this.legendWalk.style.display = '';
+      this.legendDrive.style.display = 'none';
     }
   }
 

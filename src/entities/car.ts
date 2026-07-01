@@ -6,6 +6,7 @@ const ACCEL       = 16;
 const BRAKE_DECEL = 22;
 const FRICTION    = 7;
 const TURN_SPEED  = 1.7;
+const BOOST_MULT  = 1.6;
 
 function mat(color: number, roughness = 0.55): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness });
@@ -136,9 +137,14 @@ export class Car {
   }
 
   update(input: Input, dt: number): void {
+    // Shift boosts acceleration and top speed
+    const boosting = input.run;
+    const accel    = ACCEL * (boosting ? BOOST_MULT : 1);
+    const maxSpeed = MAX_SPEED * (boosting ? BOOST_MULT : 1);
+
     // Acceleration / braking
     if (input.forward) {
-      this.speed = Math.min(this.speed + ACCEL * dt, MAX_SPEED);
+      this.speed = Math.min(this.speed + accel * dt, maxSpeed);
     } else if (input.backward) {
       this.speed = Math.max(this.speed - BRAKE_DECEL * dt, -MAX_SPEED * 0.45);
     } else {

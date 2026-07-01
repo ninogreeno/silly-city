@@ -8,6 +8,7 @@ import { NPC } from './entities/npc';
 import { CameraSystem } from './systems/camera';
 import { Input } from './systems/movement';
 import { Objectives } from './systems/objectives';
+import { AudioManager } from './systems/audio';
 import { HUD } from './ui/hud';
 
 // ── Scene ─────────────────────────────────────────────────────────────────────
@@ -66,6 +67,30 @@ const input      = new Input();
 const camSystem  = new CameraSystem(camera);
 const objectives = new Objectives(scene);
 const hud        = new HUD();
+const audio      = new AudioManager();
+
+// ── Audio controls ────────────────────────────────────────────────────────────
+const sfxBtn   = document.getElementById('sfxToggle') as HTMLButtonElement;
+const musicBtn = document.getElementById('musicToggle') as HTMLButtonElement;
+
+function refreshAudioButtons(): void {
+  sfxBtn.textContent = `SFX: ${audio.sfxIsMuted ? 'OFF' : 'ON'}`;
+  sfxBtn.classList.toggle('muted', audio.sfxIsMuted);
+  musicBtn.textContent = `MUSIC: ${audio.musicIsMuted ? 'OFF' : 'ON'}`;
+  musicBtn.classList.toggle('muted', audio.musicIsMuted);
+}
+refreshAudioButtons();
+
+sfxBtn.addEventListener('click', () => { audio.toggleSfx(); refreshAudioButtons(); });
+musicBtn.addEventListener('click', () => { audio.toggleMusic(); refreshAudioButtons(); });
+
+function unlockAudioOnce(): void {
+  audio.unlock();
+  window.removeEventListener('keydown', unlockAudioOnce);
+  window.removeEventListener('pointerdown', unlockAudioOnce);
+}
+window.addEventListener('keydown', unlockAudioOnce);
+window.addEventListener('pointerdown', unlockAudioOnce);
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let inCar = false;
@@ -75,6 +100,7 @@ function enterCar(): void {
   player.mesh.visible = false;
   car.speed = 0;
   hud.setMode('DRIVING');
+  audio.playEnterCar();
 }
 
 function exitCar(): void {
@@ -86,6 +112,7 @@ function exitCar(): void {
   player.heading = car.heading;
   player.mesh.visible = true;
   hud.setMode('WALKING');
+  audio.playExitCar();
 }
 
 // ── Game loop ─────────────────────────────────────────────────────────────────
@@ -102,6 +129,8 @@ function update(dt: number): void {
   }
 
   if (inCar) {
+    if (input.jumpPressed) audio.playHonk();
+
     car.update(input, dt);
     resolveAABB(car.position, 1.1, 2.1, world.colliders);
     car.mesh.position.copy(car.position);
@@ -116,6 +145,7 @@ function update(dt: number): void {
     void distToPlayer; // player hidden while driving
   } else {
     player.update(input, dt);
+    if (player.justJumped) audio.playJump();
     resolveAABB(player.position, 0.45, 0.45, world.colliders);
     player.mesh.position.copy(player.position);
 
@@ -135,7 +165,7 @@ function update(dt: number): void {
 
   // Objectives
   const activePos = inCar ? car.position : player.position;
-  objectives.update(activePos, hud, dt);
+  objectives.update(activePos, hud, dt, audio);
 
   hud.tick(dt);
   input.flush();

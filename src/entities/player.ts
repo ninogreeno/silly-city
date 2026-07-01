@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import type { Input } from '../systems/movement';
 
 const WALK_SPEED = 8;
+const RUN_MULT = 1.8;
 const TURN_SPEED = 2.8;
+const JUMP_SPEED = 6.5;
+const GRAVITY = 18;
 
 function mat(color: number, roughness = 0.7): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness });
@@ -30,6 +33,7 @@ export class Player {
   mesh: THREE.Group;
   position: THREE.Vector3;
   heading: number;
+  justJumped = false;
 
   private body: THREE.Object3D;
   private legFL: THREE.Object3D;
@@ -40,6 +44,8 @@ export class Player {
   private armR: THREE.Object3D;
   private _moving = false;
   private _walkT = 0;
+  private _velocityY = 0;
+  private _grounded = true;
 
   constructor(scene: THREE.Scene) {
     this.position = new THREE.Vector3();
@@ -192,30 +198,48 @@ export class Player {
   }
 
   update(input: Input, dt: number): void {
-    if (input.left)  this.heading -= TURN_SPEED * dt;
-    if (input.right) this.heading += TURN_SPEED * dt;
+    this.justJumped = false;
+
+    if (input.left)  this.heading += TURN_SPEED * dt;
+    if (input.right) this.heading -= TURN_SPEED * dt;
+
+    const running = input.run;
+    const speed = WALK_SPEED * (running ? RUN_MULT : 1);
 
     const dx = Math.sin(this.heading);
     const dz = Math.cos(this.heading);
 
     this._moving = input.forward || input.backward;
     if (input.forward) {
-      this.position.x -= dx * WALK_SPEED * dt;
-      this.position.z -= dz * WALK_SPEED * dt;
+      this.position.x -= dx * speed * dt;
+      this.position.z -= dz * speed * dt;
     }
     if (input.backward) {
-      this.position.x += dx * WALK_SPEED * dt;
-      this.position.z += dz * WALK_SPEED * dt;
+      this.position.x += dx * speed * dt;
+      this.position.z += dz * speed * dt;
+    }
+
+    if (input.jumpPressed && this._grounded) {
+      this._velocityY = JUMP_SPEED;
+      this._grounded = false;
+      this.justJumped = true;
+    }
+    this._velocityY -= GRAVITY * dt;
+    this.position.y += this._velocityY * dt;
+    if (this.position.y <= 0) {
+      this.position.y = 0;
+      this._velocityY = 0;
+      this._grounded = true;
     }
 
     this.mesh.position.copy(this.position);
     this.mesh.rotation.y = this.heading;
 
-    this._animate(dt);
+    this._animate(dt, running);
   }
 
-  private _animate(dt: number): void {
-    if (this._moving) this._walkT += dt * 8;
+  private _animate(dt: number, running: boolean): void {
+    if (this._moving) this._walkT += dt * (running ? 13 : 8);
 
     const bob = this._moving ? Math.sin(this._walkT) * 0.04 : 0;
     this.body.position.y = 0.65 + bob;

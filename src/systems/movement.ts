@@ -28,6 +28,8 @@ export class Input {
   get backward(): boolean { return this.isDown('s') || this.isDown('arrowdown'); }
   get left(): boolean { return this.isDown('a') || this.isDown('arrowleft'); }
   get right(): boolean { return this.isDown('d') || this.isDown('arrowright'); }
+  get run(): boolean { return this.isDown('shift'); }
+  get jumpPressed(): boolean { return this.justPressed(' '); }
 
   flush(): void {
     this._justPressed.clear();

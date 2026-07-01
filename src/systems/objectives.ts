@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { HUD } from '../ui/hud';
+import type { AudioManager } from './audio';
 
 const SPOTS: [number, number, number][] = [
   [42,  0, 0],
@@ -76,7 +77,7 @@ export class Objectives {
     }
   }
 
-  update(activePos: THREE.Vector3, hud: HUD, dt: number): void {
+  update(activePos: THREE.Vector3, hud: HUD, dt: number, audio: AudioManager): void {
     const t = performance.now() / 1000;
     const marker = this.markers[this.currentSpot];
 
@@ -98,6 +99,7 @@ export class Objectives {
     if (dist < PICKUP_DIST) {
       this.deliveries++;
       this.flashTimer = 2;
+      audio.playDelivery();
       hud.flash(`DELIVERED! (${this.deliveries})`);
       hud.setDeliveries(this.deliveries);
       this.currentSpot = (this.currentSpot + 1) % SPOTS.length;
